@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+</head>
+<body>
+    <h1>Welcome to Your Dashboard</h1>
+    <p>This is a protected page accessible only to authenticated users.</p>
+    <div id="userProfile">
+        <h2 id="username"></h2>
+        <p id="email"></p>
+        <p id="role"></p>
+        <button onclick="ShowChangeProfileForm()">Change Profile</button>
+    </div>
+    <form method="put" id="changeProfileForm" style="display: none;">
+        
+            <label for="newUsername">New Username:</label>
+            <input type="text" id="newUsername" name="newUsername"><br><br>
+            <label for="newEmail">New Email:</label>
+            <input type="email" id="newEmail" name="newEmail"><br><br>
+            <label for="newPassword" id="newPassword" name="newPassword">New Password:</label>
+            <input type="password" id="newPassword" name="newPassword" placeholder="New Password"><br><br>
+            <input type="submit" value="Update Profile">
+    </form>
+    <button onclick="logout()">Logout</button>
+
+    <script>
+        // Display user information
+        if (!localStorage.getItem('token')) {
+            alert('You are not logged in. Redirecting to login page.');
+            window.location.href = '/login.html';
+        }
+        document.getElementById('username').innerText = 'Username: ' + localStorage.getItem('username');
+        document.getElementById('email').innerText = 'Email: ' + localStorage.getItem('email');
+        document.getElementById('role').innerText = 'Role: ' + localStorage.getItem('role');
+        // update
+        document.getElementById('changeProfileForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const token = localStorage.getItem('token');
+            const formData = {
+                username: document.getElementById('newUsername').value,
+                email: document.getElementById('newEmail').value,
+                password: document.getElementById('newPassword').value == '' ? localStorage.getItem('password') : document.getElementById('newPassword').value
+            }
+            fetch(`/api/users/profile/update/self`, {
+                method: 'PATCH',
+                body: JSON.stringify(formData),
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                }
+            }).then(response => response.json())
+            .then(data => {
+                if (data.user) {
+                    alert('Profile updated successfully!');
+                    localStorage.setItem('username', data.user.username);
+                    localStorage.setItem('email', data.user.email);
+                    document.getElementById('username').innerText = 'Username: ' + data.user.username;
+                    document.getElementById('email').innerText = 'Email: ' + data.user.email;
+                    document.getElementById('changeProfileForm').style.display = 'none';
+                } else if (data.error) {
+                    alert('Error: ' + data.error);
+                }
+            }).catch(error => {
+                console.error('Error:', error);
+            });
+        });
+        function ShowChangeProfileForm() {
+            const username = localStorage.getItem('username');
+            const email = localStorage.getItem('email');
+            document.getElementById('changeProfileForm').style.display = 'block';
+        }
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            localStorage.removeItem('email');
+            localStorage.removeItem('role');
+            alert('You have been logged out.');
+            window.location.href = '/login.html';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Page</title>
+</head>
+<body>
+    <form action="/api/users/login" method="post">
+        <label for="username">Username:</label>
+        <input type="text" id="username" name="username" required><br><br>
+        <label for="password">Password:</label>
+        <input type="password" id="password" name="password" required><br><br>
+        <input type="submit" value="Login">
+        <a href="/forgetpassword.html">Forget Password!</a>
+    </form>
+    <script>
+        document.querySelector('form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const formData = {
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value
+            }
+            fetch('/api/users/login', {
+                method: 'POST',
+                body: JSON.stringify(formData),
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }).then(response => response.json())
+            .then(data => {
+                if (data.token) {
+                    alert('Login successful! Welcome, ' + formData.username);
+                    // Store the token in localStorage or cookies as needed
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('username', data.user_info.username);
+                    localStorage.setItem('email', data.user_info.email);
+                    localStorage.setItem('role', data.user_info.role);
+                    window.location.href = '/dashboard.html'; // Redirect to a protected page
+                } else if (data.error) {
+                    alert('Error: ' + data.error);
+                }
+            }).catch(error => {
+                console.error('Error:', error);
+            });
+        });
+    </script>
+</body>
+</html>
